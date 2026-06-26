@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الشهادات الصحية المطور</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+        
+        :root {
+            --balady-green: #0a8243;
+            --text-dark: #000000;
+            --text-gray: #7a7a7a;
+            --line-color: #cccccc;
+        }
+ 
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        body { background-color: #f5f7fa; padding: 20px; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+
+        .form-container { background: #ffffff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); width: 100%; max-width: 650px; margin-bottom: 20px; }
+        .form-container h2 { color: var(--balady-green); margin-bottom: 20px; text-align: center; font-weight: 700; border-bottom: 2px solid var(--balady-green); padding-bottom: 10px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+        .form-group { margin-bottom: 10px; }
+        .form-group.full-width { grid-column: span 2; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #cccccc; border-radius: 6px; font-size: 14px; }
+        .btn-submit { background-color: var(--balady-green); color: white; border: none; padding: 14px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; margin-top: 15px; }
+
+        .preview-wrapper { display: none; width: 440px; }
+        .card-page { background: #ffffff; width: 440px; height: 630px; padding: 25px 35px; border: 1px solid #dcdcdc; margin-bottom: 20px; overflow: hidden; position: relative; }
+        
+        #page3 { display: none; }
+
+        .header-image-container { width: 100%; height: 70px; margin-bottom: 20px; display: flex; justify-content: center; align-items: center; }
+        .header-uploaded-img { width: 120%; height: 150%; object-fit: contain; }
+        .images-section { display: flex; justify-content: flex-start; padding-right: 35px; margin-bottom: 10px; gap: 10px; }
+        .qr-photo, .user-photo { width: 115px; height: 115px; }
+        .user-photo { object-fit: fill; }
+        .qr-photo img { width: 100%; height: 100%; object-fit: contain; }
+        .title-badge { text-align: center; color: var(--balady-green); font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+        .info-table { width: 100%; border-collapse: collapse; border: 2px solid #666666; font-size: 12px; }
+        .info-table td { padding: 8px 5px; vertical-align: middle; }
+        .section-divider { border-bottom: 3px solid #666666; background-color: #f9f9f9; }
+        .label-cell { font-weight: 800; text-align: right; width: 35%; }
+        .colon-cell { text-align: center; width: 5%; font-weight: 800; }
+        .value-cell { text-align: right; width: 60%; font-weight: 700; }
+
+        .back-page { display: flex; flex-direction: column; padding: 50px 30px; justify-content: center; }
+        .terms-list { list-style: none; text-align: justify; }
+        .terms-list li { margin-bottom: 25px; position: relative; padding-right: 25px; }
+        .terms-list li h2 { font-size: 19px; font-weight: 800; display: inline; line-height: 1.5; }
+        .terms-list li::before { content: "*"; position: absolute; right: 0; top: 2px; font-weight: bold; font-size: 24px; }
+
+        .third-page-balady { background-color: #fafbfc; padding: 10px 15px; display: flex; flex-direction: column; align-items: center; border: 3px solid var(--balady-green); }
+        .balady-avatar-center-wrapper { width: 80%; display: flex; justify-content: center; margin-bottom: 5px; }
+        .balady-avatar-center { width: 65px; height: 75px; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .balady-avatar-center img { width: 100%; height: 100%; object-fit: fill; }
+        .balady-green-title { color: var(--balady-green); font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+        .balady-main-card { background: #ffffff; border-radius: 6px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.04); border: 1px solid #ededed; width: 100%; padding: 10px 15px; }
+        .balady-group-label { color: var(--balady-green); font-size: 11px; font-weight: 700; text-align: right; }
+        .balady-row { display: flex; justify-content: space-between; font-size: 12px; }
+        .balady-item-name { color: var(--text-dark); font-weight: 700; width: 40%; }
+        .balady-item-value { color: var(--text-dark); font-weight: 600; width: 60%; }
+        .balady-separator { width: 100%; height: 2px; background-color: var(--line-color); margin: 3px 0; }
+
+        .control-panel { display: none; width: 440px; margin-top: 10px; }
+        .btn-pdf { background-color: #d32f2f; color: white; border: none; padding: 15px 20px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="form-container" id="inputFormContainer">
+        <h2>نظام طباعة الشهادات المدرسية المطور</h2>
+        <form id="certForm" onsubmit="processForm(event)">
+            <div class="form-grid">
+                <div class="form-group"><label>صورة الشعار (الهيدر):</label><input type="file" id="inHeaderImg" accept="image/*" required></div>
+                <div class="form-group"><label>الصورة الشخصية للعامل :</label><input type="file" id="inUserImg" accept="image/*" required></div>
+                <div class="form-group"><label>رقم الشهادة:</label><input type="text" id="cNo" placeholder="26069-1447" required></div>
+                <div class="form-group"><label>مكان الإصدار:</label><input type="text" id="cPlace" placeholder="الرياض" required></div>
+                <div class="form-group"><label>تاريخ الإصدار:</label><input type="text" id="cIssueDate" placeholder="1447/12/21" required></div>
+                <div class="form-group"><label>نهاية الصلاحية:</label><input type="text" id="cExpiryDate" placeholder="1448/12/21" required></div>
+                <div class="form-group full-width"><label>الاسم الكامل لطالب :</label><input type="text" id="cName" placeholder="MD IQBAL HOSSAIN" required></div>
+                <div class="form-group"><label>رقم الهوية / الإقامة:</label><input type="text" id="cIdNo" placeholder="2500113531" required></div>
+                <div class="form-group"><label>الجنس:</label><input type="text" id="cGender" placeholder="ذكر" required></div>
+                <div class="form-group"><label>الجنسية:</label><input type="text" id="cNat" placeholder="يمني" required></div>
+                <div class="form-group"><label>المهنة :</label><input type="text" id="cJob" placeholder="عامل" required></div>
+                <div class="form-group"><label>البرنامج التثقيفي :</label><input type="text" id="cProg" placeholder="اسم المنشاة" required></div>
+                <div class="form-group"><label>تاريخ انتهاء البرنامج :</label><input type="text" id="cProgExp" placeholder="1450/12/28" required></div>
+                <div class="form-group full-width"><label>اسم المنشاة :</label><input type="text" id="cFacName" required></div>
+                <div class="form-group full-width"><label>رقم رخصة المنشاة :</label><input type="text" id="cFacLic" placeholder="43058039930" required></div>
+            </div>
+            <button type="submit" class="btn-submit">توليد ومعاينة الشهادة</button>
+        </form>
+    </div>
+
+    <div class="preview-wrapper" id="previewWrapper">
+        <div class="card-page" id="page1">
+            <div class="header-image-container"><img id="outHeaderImg1" class="header-uploaded-img" src=""></div>
+            <div class="images-section"><div id="outQrImg" class="qr-photo"></div><img id="outUserImg1" class="user-photo"></div>
+            <div class="title-badge">شهادة صحية </div>
+            <table class="info-table">
+                <tr><td class="label-cell">رقم الشهادة</td><td class="colon-cell">:</td><td class="value-cell" id="lCertNo"></td></tr>
+                <tr><td class="label-cell">مكان الإصدار</td><td class="colon-cell">:</td><td class="value-cell" id="lCertPlace"></td></tr>
+                <tr class="section-divider"><td class="label-cell">نهاية الصلاحية</td><td class="colon-cell">:</td><td class="value-cell" id="lExpiryDate"></td></tr>
+                <tr><td class="label-cell">الاسم</td><td class="colon-cell">:</td><td class="value-cell" id="lName"></td></tr>
+                <tr><td class="label-cell">رقم الهوية</td><td class="colon-cell">:</td><td class="value-cell" id="lIdNo"></td></tr>
+                <tr><td class="label-cell">الجنس</td><td class="colon-cell">:</td><td class="value-cell" id="lGender"></td></tr>
+                <tr><td class="label-cell">الجنسية</td><td class="colon-cell">:</td><td class="value-cell" id="lNat"></td></tr>
+                <tr><td class="label-cell">المهنة</td><td class="colon-cell">:</td><td class="value-cell" id="lJob"></td></tr>
+            </table>
+        </div>
+
+        <div class="card-page back-page" id="page2">
+            <ul class="terms-list">
+                <li><h2>حامل هذه الشهادة حاصل على تقرير طبي يثبت خلوه من الأمراض المعدية وأجريت له التطعيمات التي تخوله للعمل في محلات الأغذية والصحة العامة</h2></li>
+                <li><h2>تشغيل عمال ليس لديهم شهادات صحية أو لديهم شهادات صحية منتهية يعاقب عليها النظام بغرامة مالية عن كل عامل</h2></li>
+                <li><h2>تجديد هذه الشهادة قبل انتهائها بثلاثين يوماً</h2></li>
+                <li><h2>لا تعتبر هذه الشهادة إثباتاً هوياً لحامليها</h2></li>
+                <li><h2>للتأكد من سلامة الشهادة يرجى زيارة موقع أمانة منطقة الرياض</h2></li>
+            </ul>
+        </div>
+
+        <div class="card-page third-page-balady" id="page3">
+            <div class="header-image-container"><img id="outHeaderImg3" class="header-uploaded-img" src=""></div>
+            <div class="balady-avatar-center-wrapper"><div class="balady-avatar-center"><img id="outUserImg3" src=""></div></div>
+            <div class="balady-green-title">شهادة صحية </div>
+            <div class="balady-main-card">
+                <div class="balady-group-label">بيانات الشهادة :</div>
+                <div class="balady-row"><span class="balady-item-name">رقم الشهادة</span><span class="balady-item-value" id="vCertNo"></span></div>
+                <div class="balady-row"><span class="balady-item-name">تاريخ الإصدار</span><span class="balady-item-value" id="vIssueDate"></span></div>
+                <div class="balady-row"><span class="balady-item-name">نهاية الصلاحية</span><span class="balady-item-value" id="vExpiryDate"></span></div>
+                <div class="balady-separator"></div>
+                <div class="balady-group-label">بيانات صاحب الشهادة :</div>
+                <div class="balady-row"><span class="balady-item-name">الاسم</span><span class="balady-item-value" id="vName"></span></div>
+                <div class="balady-row"><span class="balady-item-name">رقم الهوية </span><span class="balady-item-value" id="vIdNo"></span></div>
+                <div class="balady-row"><span class="balady-item-name">الجنس</span><span class="balady-item-value" id="vGender"></span></div>
+                <div class="balady-row"><span class="balady-item-name">الجنسية</span><span class="balady-item-value" id="vNat"></span></div>
+                <div class="balady-row"><span class="balady-item-name">المهنة</span><span class="balady-item-value" id="vJob"></span></div>
+                <div class="balady-row"><span class="balady-item-name">البرنامج التثقيفي </span><span class="balady-item-value" id="vProg"></span></div>
+                <div class="balady-row"><span class="balady-item-name">تاريخ انتهاء البرنامج</span><span class="balady-item-value" id="vProgExp"></span></div>
+                <div class="balady-separator"></div>
+                <div class="balady-group-label">بيانات المنشاة :</div>
+                <div class="balady-row"><span class="balady-item-name">اسم المنشاة </span><span class="balady-item-value" id="vFacName"></span></div>
+                <div class="balady-row"><span class="balady-item-name">رقم رخصة المنشاة </span><span class="balady-item-value" id="vFacLic"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="control-panel" id="controlPanel">
+        <button class="btn-pdf" onclick="buildAbsolutePDF()">حفظ وتحميل الـ PDF النهائي</button>
+    </div>
+
+    <script>
+        // إعداد وتهيئة مفاتيح Firebase لمشروع balady-system الخاص بك
+        const firebaseConfig = {
+            apiKey: "AIzaSyCUkkVexi69dZZYSeJF4rFuTz18Q350ZoY",
+            authDomain: "balady-system-3f9f9.firebaseapp.com",
+            databaseURL: "https://balady-system-3f9f9-default-rtdb.firebaseio.com",
+            projectId: "balady-system-3f9f9",
+            storageBucket: "balady-system-3f9f9.firebasestorage.app",
+            messagingSenderId: "62607909624",
+            appId: "1:62607909624:web:a69fd3919d6047c35d9d0d",
+            measurementId: "G-KKV2ZNGE7H"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        function getUrlParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param) || "";
+        }
+
+        // رصد عملية الفتح من الجوال وجلب البيانات لحظياً من السيرفر بمجرد التعرف على المعرّف
+        window.addEventListener('DOMContentLoaded', () => {
+            const certId = getUrlParam('id');
+            if (certId) {
+                document.getElementById('inputFormContainer').style.display = 'none';
+                document.getElementById('previewWrapper').style.display = 'block';
+                document.getElementById('page1').style.display = 'none';
+                document.getElementById('page2').style.display = 'none';
+                document.getElementById('page3').style.display = 'block';
+
+                // سحب البيانات حية من قاعدة بيانات Firebase وعرضها فوراً
+                database.ref('certificates/' + certId).once('value').then((snapshot) => {
+                    if (snapshot.exists()) {
+                        const data = snapshot.val();
+                        document.getElementById('vCertNo').innerText = data.cNo;
+                        document.getElementById('vIssueDate').innerText = data.cIssueDate;
+                        document.getElementById('vExpiryDate').innerText = data.cExpiryDate;
+                        document.getElementById('vName').innerText = data.cName;
+                        document.getElementById('vIdNo').innerText = data.cIdNo;
+                        document.getElementById('vGender').innerText = data.cGender;
+                        document.getElementById('vNat').innerText = data.cNat;
+                        document.getElementById('vJob').innerText = data.cJob;
+                        document.getElementById('vProg').innerText = data.cProg;
+                        document.getElementById('vProgExp').innerText = data.cProgExp;
+                        document.getElementById('vFacName').innerText = data.cFacName;
+                        document.getElementById('vFacLic').innerText = data.cFacLic;
+
+                        if(data.hImg) document.getElementById('outHeaderImg3').src = data.hImg;
+                        if(data.uImg) document.getElementById('outUserImg3').src = data.uImg;
+                    } else {
+                        alert("تنبيه: الشهادة المطلوبة غير متوفرة أو تم إلغاؤها من السيرفر الرئيسي.");
+                    }
+                }).catch(err => {
+                    console.error("خطأ أثناء استدعاء السيرفر: ", err);
+                });
+            }
+        });
+
+        function processForm(event) {
+            event.preventDefault();
+            
+            const cNo = document.getElementById('cNo').value;
+            const cPlace = document.getElementById('cPlace').value;
+            const cExpiryDate = document.getElementById('cExpiryDate').value;
+            const cName = document.getElementById('cName').value;
+            const cIdNo = document.getElementById('cIdNo').value;
+            const cGender = document.getElementById('cGender').value;
+            const cNat = document.getElementById('cNat').value;
+            const cJob = document.getElementById('cJob').value;
+            const cIssueDate = document.getElementById('cIssueDate').value;
+            const cProg = document.getElementById('cProg').value;
+            const cProgExp = document.getElementById('cProgExp').value;
+            const cFacName = document.getElementById('cFacName').value;
+            const cFacLic = document.getElementById('cFacLic').value;
+
+            document.getElementById('lCertNo').innerText = cNo;
+            document.getElementById('lCertPlace').innerText = cPlace;
+            document.getElementById('lExpiryDate').innerText = cExpiryDate;
+            document.getElementById('lName').innerText = cName;
+            document.getElementById('lIdNo').innerText = cIdNo;
+            document.getElementById('lGender').innerText = cGender;
+            document.getElementById('lNat').innerText = cNat;
+            document.getElementById('lJob').innerText = cJob;
+        
+            document.getElementById('vCertNo').innerText = cNo;
+            document.getElementById('vIssueDate').innerText = cIssueDate;
+            document.getElementById('vExpiryDate').innerText = cExpiryDate;
+            document.getElementById('vName').innerText = cName;
+            document.getElementById('vIdNo').innerText = cIdNo;
+            document.getElementById('vGender').innerText = cGender;
+            document.getElementById('vNat').innerText = cNat;
+            document.getElementById('vJob').innerText = cJob;
+            document.getElementById('vProg').innerText = cProg;
+            document.getElementById('vProgExp').innerText = cProgExp;
+            document.getElementById('vFacName').innerText = cFacName;
+            document.getElementById('vFacLic').innerText = cFacLic;
+
+            const mapping = [
+                { input: 'inHeaderImg', view1: 'outHeaderImg1', view3: 'outHeaderImg3' },
+                { input: 'inUserImg', view1: 'outUserImg1', view3: 'outUserImg3' }
+            ];
+
+            let loadedCount = 0;
+            let headerBase64 = "";
+            let userBase64 = "";
+
+            mapping.forEach(item => {
+                const file = document.getElementById(item.input).files[0];
+                if(file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        if(item.view1) document.getElementById(item.view1).src = e.target.result;
+                        if(item.view3) document.getElementById(item.view3).src = e.target.result;
+                        
+                        if(item.input === 'inHeaderImg') headerBase64 = e.target.result;
+                        if(item.input === 'inUserImg') userBase64 = e.target.result;
+
+                        loadedCount++;
+                        if(loadedCount === 2) {
+                            
+                            // إعداد الرابط الذكي الموجه للسيرفر برقم الهوية الفريد
+                            const liveTrackingUrl = window.location.origin + window.location.pathname + "?id=" + cIdNo;
+                            
+                            // رفع البيانات كاملة بشكل فوري إلى السيرفر الرئيسي
+                            database.ref('certificates/' + cIdNo).set({
+                                cNo: cNo, cPlace: cPlace, cExpiryDate: cExpiryDate, cName: cName,
+                                cIdNo: cIdNo, cGender: cGender, cNat: cNat, cJob: cJob,
+                                cIssueDate: cIssueDate, cProg: cProg, cProgExp: cProgExp,
+                                cFacName: cFacName, cFacLic: cFacLic,
+                                hImg: headerBase64, uImg: userBase64,
+                                timestamp: Date.now()
+                            }).then(() => {
+                                console.log("تم المزامنة وحفظ الشهادة بنجاح في قاعدة البيانات!");
+                            }).catch(err => {
+                                alert("خطأ في الاتصال بقاعدة البيانات، يرجى مراجعة الصلاحيات.");
+                            });
+
+                            document.getElementById("outQrImg").innerHTML = "";
+                            new QRCode(document.getElementById("outQrImg"), { 
+                                text: liveTrackingUrl, 
+                                width: 115, 
+                                height: 115, 
+                                correctLevel: QRCode.CorrectLevel.M
+                            });
+
+                            document.getElementById('inputFormContainer').style.display = 'none';
+                            document.getElementById('previewWrapper').style.display = 'block';
+                            document.getElementById('page1').style.display = 'block';
+                            document.getElementById('page2').style.display = 'block';
+                            document.getElementById('page3').style.display = 'none'; 
+                            document.getElementById('controlPanel').style.display = 'block';
+                        }
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        async function buildAbsolutePDF() {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [116, 166] });
+            const p1 = document.getElementById('page1'), p2 = document.getElementById('page2'), p3 = document.getElementById('page3');
+            const filename = document.getElementById('cNo').value;
+
+            p1.style.display = 'block'; p2.style.display = 'block'; p3.style.display = 'block';
+            const opts = { scale: 4, useCORS: true, logging: false, backgroundColor: '#ffffff' };
+
+            try {
+                const c1 = await html2canvas(p1, opts); pdf.addImage(c1.toDataURL('image/png'), 'PNG', 0, 0, 116, 166);
+                pdf.addPage([116, 166], 'portrait');
+                const c2 = await html2canvas(p2, opts); pdf.addImage(c2.toDataURL('image/png'), 'PNG', 0, 0, 116, 166);
+                pdf.addPage([116, 166], 'portrait');
+                const c3 = await html2canvas(p3, opts); pdf.addImage(c3.toDataURL('image/png'), 'PNG', 0, 0, 116, 166);
+                pdf.save('Balady_Final_Form_' + filename + '.pdf');
+
+                if (window.location.href.includes('id=')) {
+                    p1.style.display = 'none'; p2.style.display = 'none';
+                } else {
+                    p3.style.display = 'none';
+                }
+            } catch (err) { alert('حدث خطأ أثناء إعداد المستند الإلكتروني، يرجى إعادة المحاولة.'); }
+        }
+    </script>
+</body>
+</html>
